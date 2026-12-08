@@ -1,0 +1,12 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme. -->
+    <style name="Base.Theme.LabrynthValli" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/bmtc_blue</item>
+        <item name="colorPrimaryVariant">@color/bmtc_blue_light</item>
+        <item name="colorSecondary">@color/bmtc_blue</item>
+        <item name="android:textColorPrimary">@color/text_dark</item>
+        <item name="android:textColorSecondary">@color/text_muted</item>
+    </style>
+
+    <style name="Theme.LabrynthValli" parent="Base.Theme.LabrynthValli" />
+</resources>

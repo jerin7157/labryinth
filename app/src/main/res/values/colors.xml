@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="bmtc_blue">#0D47A1</color>
+    <color name="bmtc_blue_light">#1976D2</color>
+    <color name="bmtc_red">#D32F2F</color>
+    <color name="bmtc_red_dark">#B71C1C</color>
+    <color name="bg_offwhite">#F4F6FA</color>
+    <color name="card_bg">#FFFFFFFF</color>
+    <color name="text_dark">#1E293B</color>
+    <color name="text_muted">#64748B</color>
+    <color name="green_verified">#2E7D32</color>
+    <color name="divider_color">#E2E8F0</color>
+</resources>
