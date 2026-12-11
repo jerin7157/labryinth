@@ -1,5 +1,0 @@
-- [ ] Create `BmtcDatabaseHelper.kt` with `buses`, `tickets`, and `student_pass` tables and seed data
-- [ ] Update `MainActivity.kt` to query SQLite for buses, sorting, and station searches
-- [ ] Update `BookingActivity.kt` and `activity_booking.xml` to save tickets to SQLite and display booking history
-- [ ] Update `PassAndSafetyActivity.kt` to load and update student pass state in SQLite
-- [ ] Build and verify project compilation and SQLite functionality

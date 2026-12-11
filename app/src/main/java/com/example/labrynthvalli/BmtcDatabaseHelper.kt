@@ -63,7 +63,7 @@ class BmtcDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_
 
     companion object {
         private const val DATABASE_NAME = "bmtc_commuter.db"
-        private const val DATABASE_VERSION = 16
+        private const val DATABASE_VERSION = 17
 
         // Tables
         const val TABLE_BUSES = "buses"
@@ -155,7 +155,7 @@ class BmtcDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_
         db.execSQL(createTicketsTable)
         db.execSQL(createPassTable)
 
-        seedInitialData(db)
+        seedInitialData()
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -165,16 +165,8 @@ class BmtcDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_
         onCreate(db)
     }
 
-    private fun seedInitialData(db: SQLiteDatabase) {
-        val passValues = ContentValues().apply {
-            put(COL_PASS_STUDENT_NAME, "Rahul Kumar")
-            put(COL_PASS_PASS_ID, "BMTC-STU-2025-8849")
-            put(COL_PASS_VALID_ROUTE, "Home ➔ College (Bengaluru All Non-AC)")
-            put(COL_PASS_VALID_UNTIL, "Dec 31, 2025")
-            put(COL_PASS_STATUS, "ACTIVE")
-            put(COL_PASS_LAST_VERIFIED, "Not Verified")
-        }
-        db.insert(TABLE_STUDENT_PASS, null, passValues)
+    private fun seedInitialData() {
+        // Empty on start: commuter applies for passes dynamically
     }
 
     // Bidirectional Intermediate Stop Search with Symmetric Segment Timings (A->B equals B->A)
@@ -420,11 +412,69 @@ class BmtcDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_
         return pass
     }
 
-    fun markPassVerified(timestamp: String) {
+    fun insertStudentPass(studentName: String, passId: String, validRoute: String, validUntil: String, status: String): Long {
+        val db = writableDatabase
+        val values = ContentValues().apply {
+            put(COL_PASS_STUDENT_NAME, studentName)
+            put(COL_PASS_PASS_ID, passId)
+            put(COL_PASS_VALID_ROUTE, validRoute)
+            put(COL_PASS_VALID_UNTIL, validUntil)
+            put(COL_PASS_STATUS, status)
+            put(COL_PASS_LAST_VERIFIED, "Not Verified")
+        }
+        return db.insert(TABLE_STUDENT_PASS, null, values)
+    }
+
+    fun getAllStudentPasses(): List<StudentPassModel> {
+        val list = mutableListOf<StudentPassModel>()
+        val db = readableDatabase
+        val cursor = db.query(TABLE_STUDENT_PASS, null, null, null, null, null, "$COL_PASS_ID DESC")
+        while (cursor.moveToNext()) {
+            list.add(
+                StudentPassModel(
+                    id = cursor.getLong(cursor.getColumnIndexOrThrow(COL_PASS_ID)),
+                    studentName = cursor.getString(cursor.getColumnIndexOrThrow(COL_PASS_STUDENT_NAME)),
+                    passId = cursor.getString(cursor.getColumnIndexOrThrow(COL_PASS_PASS_ID)),
+                    validRoute = cursor.getString(cursor.getColumnIndexOrThrow(COL_PASS_VALID_ROUTE)),
+                    validUntil = cursor.getString(cursor.getColumnIndexOrThrow(COL_PASS_VALID_UNTIL)),
+                    status = cursor.getString(cursor.getColumnIndexOrThrow(COL_PASS_STATUS)),
+                    lastVerifiedAt = cursor.getString(cursor.getColumnIndexOrThrow(COL_PASS_LAST_VERIFIED))
+                )
+            )
+        }
+        cursor.close()
+        return list
+    }
+
+    fun getValidDestinationStops(sourceStop: String): List<String> {
+        val corridors = listOf(
+            listOf("Kengeri", "Vijayanagar", "Majestic", "Shivajinagar", "Indiranagar", "Tin Factory", "KR Puram", "Whitefield"),
+            listOf("Silk Board", "BTM Layout", "Munneshwara Temple (Christ University)", "Koramangala", "Domlur", "Indiranagar", "Mekhri Circle", "Hebbal"),
+            listOf("Majestic", "KR Market", "Jayanagar", "JP Nagar", "Banashankari", "Electronic City"),
+            listOf("Yelahanka", "Mekhri Circle", "Shivajinagar", "MG Road", "Shantinagar", "Jayanagar", "Banashankari")
+        )
+
+        val validDestinations = mutableSetOf<String>()
+        for (stops in corridors) {
+            val idx = stops.indexOfFirst { it.equals(sourceStop, ignoreCase = true) }
+            if (idx != -1) {
+                for ((i, stop) in stops.withIndex()) {
+                    if (i != idx) validDestinations.add(stop)
+                }
+            }
+        }
+        return validDestinations.toList()
+    }
+
+    fun markPassVerified(timestamp: String, passId: Long) {
         val db = writableDatabase
         val values = ContentValues().apply {
             put(COL_PASS_LAST_VERIFIED, timestamp)
         }
-        db.update(TABLE_STUDENT_PASS, values, "$COL_PASS_ID = ?", arrayOf("1"))
+        db.update(TABLE_STUDENT_PASS, values, "$COL_PASS_ID = ?", arrayOf(passId.toString()))
+    }
+
+    fun markPassVerified(timestamp: String) {
+        markPassVerified(timestamp, 1L)
     }
 }

@@ -13,112 +13,33 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- Digital Student Pass Card -->
-        <com.google.android.material.card.MaterialCardView
+        <!-- Apply for Pass Action Button -->
+        <Button
+            android:id="@+id/btnOpenApplyPass"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginBottom="20dp"
+            android:backgroundTint="@color/bmtc_blue"
+            android:text="🎓 Apply for New Concession Pass"
+            android:textColor="@color/white"
+            android:textStyle="bold"
+            app:cornerRadius="12dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:text="🛡️ My Active Student Passes"
+            android:textColor="@color/bmtc_blue"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <!-- Active Passes List Container -->
+        <LinearLayout
+            android:id="@+id/passesListContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="20dp"
-            app:cardBackgroundColor="@color/card_bg"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="4dp"
-            app:strokeColor="@color/bmtc_blue"
-            app:strokeWidth="1.5dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="20dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="🎓 Student Concession Pass"
-                        android:textColor="@color/bmtc_blue"
-                        android:textSize="17sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="#E8F5E9"
-                        android:paddingHorizontal="8dp"
-                        android:paddingVertical="4dp"
-                        android:text="ACTIVE"
-                        android:textColor="@color/green_verified"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginVertical="12dp"
-                    android:background="@color/divider_color" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:text="Holder Name: Rahul Kumar"
-                    android:textColor="@color/text_dark"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:text="Pass ID: BMTC-STU-2025-8849"
-                    android:textColor="@color/text_muted"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:text="Valid Route: Home ➔ College (Bengaluru All Non-AC)"
-                    android:textColor="@color/text_dark"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
-                    android:text="Validity: Dec 31, 2025"
-                    android:textColor="@color/text_muted"
-                    android:textSize="13sp" />
-
-                <!-- Verification Button & Badge -->
-                <Button
-                    android:id="@+id/btnVerifyPass"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Verify Pass Authenticity"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:id="@+id/tvVerifiedBadge"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:gravity="center"
-                    android:text="✅ Verified via BMTC Secure Server"
-                    android:textColor="@color/green_verified"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
-
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+            android:orientation="vertical" />
 
     </LinearLayout>
 </ScrollView>
