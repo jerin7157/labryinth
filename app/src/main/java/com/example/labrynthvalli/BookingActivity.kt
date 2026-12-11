@@ -1,13 +1,13 @@
 package com.example.labrynthvalli
 
 import android.Manifest
+import android.app.Dialog
 import android.app.TimePickerDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.net.Uri
 import android.os.Bundle
-import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.MenuItem
@@ -18,14 +18,12 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.card.MaterialCardView
-import java.text.SimpleDateFormat
 import java.util.Calendar
-import java.util.Date
 import java.util.Locale
 
 class BookingActivity : AppCompatActivity() {
@@ -76,6 +74,7 @@ class BookingActivity : AppCompatActivity() {
     private var busNo: String = "General"
     private var passedSource: String = ""
     private var passedDest: String = ""
+    private var passedDepartureTime: String = ""
     private var preferredTimeMins: Int = -1
 
     private lateinit var tvSelectedRouteInfo: TextView
@@ -85,9 +84,6 @@ class BookingActivity : AppCompatActivity() {
     private lateinit var btnShowBuses: Button
     private lateinit var tvAvailableHeader: TextView
     private lateinit var availableBusesContainer: LinearLayout
-    private lateinit var bookingControlsContainer: LinearLayout
-    private lateinit var tvLiveFare: TextView
-    private lateinit var btnPayGenerate: Button
     private lateinit var cardTicketReceipt: MaterialCardView
     private lateinit var tvTicketId: TextView
     private lateinit var tvTicketTime: TextView
@@ -102,7 +98,6 @@ class BookingActivity : AppCompatActivity() {
         setContentView(R.layout.activity_booking)
 
         window.statusBarColor = ContextCompat.getColor(this, R.color.bmtc_blue)
-
         dbHelper = BmtcDatabaseHelper(this)
 
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
@@ -115,9 +110,6 @@ class BookingActivity : AppCompatActivity() {
         btnShowBuses = findViewById(R.id.btnShowBuses)
         tvAvailableHeader = findViewById(R.id.tvAvailableHeader)
         availableBusesContainer = findViewById(R.id.availableBusesContainer)
-        bookingControlsContainer = findViewById(R.id.bookingControlsContainer)
-        tvLiveFare = findViewById(R.id.tvLiveFare)
-        btnPayGenerate = findViewById(R.id.btnPayGenerate)
         cardTicketReceipt = findViewById(R.id.cardTicketReceipt)
         tvTicketId = findViewById(R.id.tvTicketId)
         tvTicketTime = findViewById(R.id.tvTicketTime)
@@ -170,6 +162,7 @@ class BookingActivity : AppCompatActivity() {
         val passedFare = intent.getIntExtra("EXTRA_FARE", -1)
         passedSource = intent.getStringExtra("EXTRA_SOURCE") ?: ""
         passedDest = intent.getStringExtra("EXTRA_DEST") ?: ""
+        passedDepartureTime = intent.getStringExtra("EXTRA_DEPARTURE") ?: ""
 
         if (!intentRoute.isNullOrEmpty()) {
             selectedRoute = intentRoute
@@ -188,7 +181,6 @@ class BookingActivity : AppCompatActivity() {
             }
             tvAvailableHeader.visibility = View.VISIBLE
             loadAvailableBusesForRoute()
-            bookingControlsContainer.visibility = View.VISIBLE
         } else {
             tvSelectedRouteInfo.text = "Selected Route: Custom Booking"
         }
@@ -215,34 +207,6 @@ class BookingActivity : AppCompatActivity() {
             loadAvailableBusesForRoute()
         }
 
-        val fareWatcher = object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                calculateDynamicFare()
-            }
-            override fun afterTextChanged(s: Editable?) {}
-        }
-
-        etSource.addTextChangedListener(fareWatcher)
-        etDestination.addTextChangedListener(fareWatcher)
-
-        calculateDynamicFare()
-
-        btnPayGenerate.setOnClickListener {
-            val source = etSource.text.toString().ifEmpty { "Silk Board" }
-            val destination = etDestination.text.toString().ifEmpty { "Hebbal" }
-
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(
-                    this,
-                    arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
-                    LOCATION_PERMISSION_REQ_CODE
-                )
-            } else {
-                validateLocationAndBook(source, destination)
-            }
-        }
-
         btnShareTicket.setOnClickListener {
             val shareText = "My BMTC Digital Ticket (${tvTicketId.text}): ${tvTicketRoute.text} - ${tvTicketFarePaid.text}. Issued securely via SQLite BMTC App."
             val sendIntent = Intent().apply {
@@ -254,8 +218,8 @@ class BookingActivity : AppCompatActivity() {
         }
 
         btnViewMap.setOnClickListener {
-            val destination = etDestination.text.toString().ifEmpty { "Bengaluru" }
-            val query = "$destination BMTC Bus Stop Bengaluru"
+            val source = etSource.text.toString().ifEmpty { "Bengaluru" }
+            val query = "$source BMTC Bus Stop Bengaluru"
             val gmmIntentUri = Uri.parse("geo:0,0?q=${Uri.encode(query)}")
             val mapIntent = Intent(Intent.ACTION_VIEW, gmmIntentUri)
             mapIntent.setPackage("com.google.android.apps.maps")
@@ -279,7 +243,10 @@ class BookingActivity : AppCompatActivity() {
             return
         }
 
+        // Show ONLY currently bookable buses ("Book Now"), filtering out future/closed windows
         var buses = dbHelper.searchIntermediateBuses(sourceStr, destStr)
+        buses = buses.filter { it.bookingStatus.contains("Book Now") }
+
         if (preferredTimeMins != -1) {
             buses = buses.filter { parseTimeToMinutes(it.departureTime) >= preferredTimeMins }
         }
@@ -288,7 +255,7 @@ class BookingActivity : AppCompatActivity() {
 
         if (buses.isEmpty()) {
             val tv = TextView(this).apply {
-                text = "No buses found for this time slot. You can select a different time or proceed with custom booking."
+                text = "No bookable buses currently available for this route/time slot."
                 setTextColor(resources.getColor(R.color.text_muted, theme))
                 textSize = 13f
             }
@@ -312,40 +279,50 @@ class BookingActivity : AppCompatActivity() {
             tvEta.text = "⚡ Duration: ${bus.etaMinutes} mins"
             tvCrowd.text = bus.bookingStatus
 
-            when {
-                bus.bookingStatus.contains("Book Now") -> {
-                    tvCrowd.setBackgroundColor(0xFFE8F5E9.toInt())
-                    tvCrowd.setTextColor(0xFF2E7D32.toInt())
-                }
-                bus.bookingStatus.contains("Booking opens") -> {
-                    tvCrowd.setBackgroundColor(0xFFFFF3E0.toInt())
-                    tvCrowd.setTextColor(0xFFEF6C00.toInt())
-                }
-                else -> {
-                    tvCrowd.setBackgroundColor(0xFFEEEEEE.toInt())
-                    tvCrowd.setTextColor(0xFF757575.toInt())
-                }
-            }
+            tvCrowd.setBackgroundColor(0xFFE8F5E9.toInt())
+            tvCrowd.setTextColor(0xFF2E7D32.toInt())
 
-            if (bus.busNo == busNo) {
-                card.strokeColor = resources.getColor(R.color.bmtc_blue, theme)
-                card.strokeWidth = 3
-            }
-
+            // Tapping any bus card opens a UI-matched Bottom Sheet popup to confirm booking & fare
             card.setOnClickListener {
                 busNo = bus.busNo
-                passedBaseFare = bus.ordinaryFare
                 baseFare = bus.ordinaryFare
-                tvSelectedRouteInfo.text = "Selected Bus: ${bus.route} (${bus.busNo}) - Dep: ${bus.departureTime}"
-                calculateDynamicFare()
-                loadAvailableBusesForRoute()
-
-                bookingControlsContainer.visibility = View.VISIBLE
-                bookingControlsContainer.requestFocus()
+                showBusBookingPopup(bus)
             }
 
             availableBusesContainer.addView(card)
         }
+    }
+
+    private fun showBusBookingPopup(bus: BusItemModel) {
+        val sheetDialog = BottomSheetDialog(this)
+        val view = layoutInflater.inflate(R.layout.dialog_bus_booking, null)
+
+        val detailsTv = view.findViewById<TextView>(R.id.dialogBusDetails)
+        val fareTv = view.findViewById<TextView>(R.id.dialogBusFare)
+        val confirmBtn = view.findViewById<Button>(R.id.dialogBtnConfirmBook)
+
+        val depTime = if (passedDepartureTime.isNotEmpty()) passedDepartureTime else bus.departureTime
+        detailsTv.text = "Bus: ${bus.busNo} | Route: ${bus.route}\nScheduled Departure: $depTime (ETA: ${bus.etaMinutes} mins)"
+        fareTv.text = "Total Fare: ₹${bus.ordinaryFare}"
+
+        confirmBtn.setOnClickListener {
+            sheetDialog.dismiss()
+            val source = etSource.text.toString().ifEmpty { bus.source }
+            val destination = etDestination.text.toString().ifEmpty { bus.destination }
+
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+                    LOCATION_PERMISSION_REQ_CODE
+                )
+            } else {
+                validateLocationAndBook(source, destination, depTime)
+            }
+        }
+
+        sheetDialog.setContentView(view)
+        sheetDialog.show()
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -353,26 +330,46 @@ class BookingActivity : AppCompatActivity() {
         if (requestCode == LOCATION_PERMISSION_REQ_CODE) {
             val source = etSource.text.toString().ifEmpty { "Silk Board" }
             val destination = etDestination.text.toString().ifEmpty { "Hebbal" }
-            validateLocationAndBook(source, destination)
+            val depTime = if (passedDepartureTime.isNotEmpty()) passedDepartureTime else "11:00 AM"
+            validateLocationAndBook(source, destination, depTime)
         }
     }
 
-    private fun validateLocationAndBook(source: String, destination: String) {
+    private fun validateLocationAndBook(source: String, destination: String, departureTime: String) {
         checkUserReachableFromStop(source) { canReach, distanceKm ->
             if (!canReach) {
-                val formattedDist = String.format(Locale.getDefault(), "%.1f", distanceKm)
-                AlertDialog.Builder(this)
-                    .setTitle("📍 Boarding Location Warning")
-                    .setMessage("You are approximately $formattedDist km away from the boarding stop ($source). Since this bus departs shortly, you cannot reach the stop in time.")
-                    .setPositiveButton("Booking for someone else?") { _, _ ->
-                        executeTicketBooking(source, destination)
-                    }
-                    .setNegativeButton("Choose different stop", null)
-                    .show()
+                showUiMatchedDistanceWarning(distanceKm, source, destination, departureTime)
             } else {
-                executeTicketBooking(source, destination)
+                executeTicketBooking(source, destination, departureTime)
             }
         }
+    }
+
+    private fun showUiMatchedDistanceWarning(distanceKm: Double, source: String, destination: String, departureTime: String) {
+        val dialog = Dialog(this)
+        val view = layoutInflater.inflate(R.layout.dialog_ui_warning, null)
+
+        val msgTv = view.findViewById<TextView>(R.id.tvWarningMessage)
+        val formattedDist = String.format(Locale.getDefault(), "%.1f", distanceKm)
+        msgTv.text = "You are approximately $formattedDist km away from the boarding stop ($source). Since this bus departs shortly, you might not reach the stop in time."
+
+        view.findViewById<Button>(R.id.btnWarningCancel).setOnClickListener {
+            dialog.dismiss()
+        }
+        view.findViewById<Button>(R.id.btnWarningProceed).setOnClickListener {
+            dialog.dismiss()
+            executeTicketBooking(source, destination, departureTime)
+        }
+
+        dialog.setContentView(view)
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        val window = dialog.window
+        val layoutParams = window?.attributes
+        layoutParams?.width = (resources.displayMetrics.widthPixels * 0.90).toInt()
+        window?.attributes = layoutParams
+
+        dialog.show()
     }
 
     private fun getCurrentUserLatLon(): Pair<Double, Double> {
@@ -412,9 +409,9 @@ class BookingActivity : AppCompatActivity() {
         }
     }
 
-    private fun executeTicketBooking(source: String, destination: String) {
+    private fun executeTicketBooking(source: String, destination: String, departureTime: String) {
         val ticketCode = "TKT-BMTC-${(1000..9999).random()}"
-        val timeStr = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()).format(Date())
+        val scheduleTimeStr = "Departure: $departureTime"
         val routeText = "$source ➔ $destination ($busNo)"
 
         dbHelper.insertTicket(
@@ -425,11 +422,11 @@ class BookingActivity : AppCompatActivity() {
             dest = destination,
             busType = "Ordinary",
             fare = baseFare,
-            bookedAt = timeStr
+            bookedAt = scheduleTimeStr
         )
 
         tvTicketId.text = "Ticket ID: $ticketCode"
-        tvTicketTime.text = "Issued: $timeStr"
+        tvTicketTime.text = scheduleTimeStr
         tvTicketRoute.text = "Route: $routeText"
         tvTicketFarePaid.text = "Fare Paid: ₹$baseFare"
         cardTicketReceipt.visibility = View.VISIBLE
@@ -438,27 +435,18 @@ class BookingActivity : AppCompatActivity() {
         loadBookingHistory()
     }
 
-    private fun calculateDynamicFare() {
-        val sourceStr = etSource.text.toString().trim()
-        val destStr = etDestination.text.toString().trim()
-
-        val dbBus = dbHelper.getBusByRoute(sourceStr, destStr)
-        baseFare = if (dbBus != null) {
-            dbBus.ordinaryFare
-        } else {
-            val fromIdx = bmtcStops.indexOfFirst { it.equals(sourceStr, ignoreCase = true) }
-            val toIdx = bmtcStops.indexOfFirst { it.equals(destStr, ignoreCase = true) }
-            if (fromIdx != -1 && toIdx != -1 && fromIdx != toIdx) {
-                val dist = Math.abs(fromIdx - toIdx)
-                Math.max(20, dist * 3 + 15)
-            } else if (passedBaseFare != -1) {
-                passedBaseFare
-            } else {
-                35
-            }
+    private fun parseTimeToMinutes(timeStr: String): Int {
+        try {
+            val parts = timeStr.split(" ")
+            val hm = parts[0].split(":")
+            var h = hm[0].toInt()
+            val m = hm[1].toInt()
+            if (parts.size > 1 && parts[1].uppercase() == "PM" && h < 12) h += 12
+            if (parts.size > 1 && parts[1].uppercase() == "AM" && h == 12) h = 0
+            return h * 60 + m
+        } catch (_: Exception) {
+            return 0
         }
-
-        tvLiveFare.text = "Total Fare: ₹$baseFare"
     }
 
     private fun loadBookingHistory() {
@@ -493,22 +481,50 @@ class BookingActivity : AppCompatActivity() {
             tvCrowd.setBackgroundColor(0xFFE8F5E9.toInt())
             tvCrowd.setTextColor(0xFF2E7D32.toInt())
 
+            card.setOnClickListener {
+                showTicketDetailsBottomSheet(ticket)
+            }
+
             historyListContainer.addView(card)
         }
     }
 
-    private fun parseTimeToMinutes(timeStr: String): Int {
-        try {
-            val parts = timeStr.split(" ")
-            val hm = parts[0].split(":")
-            var h = hm[0].toInt()
-            val m = hm[1].toInt()
-            if (parts.size > 1 && parts[1].uppercase() == "PM" && h < 12) h += 12
-            if (parts.size > 1 && parts[1].uppercase() == "AM" && h == 12) h = 0
-            return h * 60 + m
-        } catch (_: Exception) {
-            return 0
+    private fun showTicketDetailsBottomSheet(ticket: TicketModel) {
+        val sheetDialog = BottomSheetDialog(this)
+        val view = layoutInflater.inflate(R.layout.dialog_ticket_details, null)
+
+        view.findViewById<TextView>(R.id.historyDlgTicketId).text = "Ticket ID: ${ticket.ticketCode}"
+        view.findViewById<TextView>(R.id.historyDlgRoute).text = "Route: ${ticket.route}"
+        view.findViewById<TextView>(R.id.historyDlgSchedule).text = "Schedule: ${ticket.bookedAt}"
+        view.findViewById<TextView>(R.id.historyDlgFare).text = "Fare Paid: ₹${ticket.fare} (${ticket.busType})"
+
+        view.findViewById<Button>(R.id.historyDlgShare).setOnClickListener {
+            sheetDialog.dismiss()
+            val shareText = "My BMTC Digital Ticket (${ticket.ticketCode}): ${ticket.route} - ₹${ticket.fare}. Issued securely via SQLite BMTC App."
+            val sendIntent = Intent().apply {
+                action = Intent.ACTION_SEND
+                putExtra(Intent.EXTRA_TEXT, shareText)
+                type = "text/plain"
+            }
+            startActivity(Intent.createChooser(sendIntent, "Share BMTC Ticket via"))
         }
+
+        view.findViewById<Button>(R.id.historyDlgMap).setOnClickListener {
+            sheetDialog.dismiss()
+            val query = "${ticket.source} BMTC Bus Stop Bengaluru"
+            val gmmIntentUri = Uri.parse("geo:0,0?q=${Uri.encode(query)}")
+            val mapIntent = Intent(Intent.ACTION_VIEW, gmmIntentUri)
+            mapIntent.setPackage("com.google.android.apps.maps")
+            try {
+                startActivity(mapIntent)
+            } catch (e: Exception) {
+                val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://maps.google.com/?q=${Uri.encode(query)}"))
+                startActivity(browserIntent)
+            }
+        }
+
+        sheetDialog.setContentView(view)
+        sheetDialog.show()
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {

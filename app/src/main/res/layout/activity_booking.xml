@@ -131,38 +131,7 @@
                     android:orientation="vertical"
                     android:layout_marginBottom="8dp" />
 
-                <!-- Hidden Booking Controls (Revealed after selecting a bus) -->
-                <LinearLayout
-                    android:id="@+id/bookingControlsContainer"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:visibility="gone">
 
-                    <!-- Live Fare Display -->
-                    <TextView
-                        android:id="@+id/tvLiveFare"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:text="Total Fare: ₹35"
-                        android:textColor="@color/bmtc_blue"
-                        android:textSize="18sp"
-                        android:textStyle="bold" />
-
-                    <!-- Pay Button -->
-                    <Button
-                        android:id="@+id/btnPayGenerate"
-                        android:layout_width="match_parent"
-                        android:layout_height="56dp"
-                        android:layout_marginTop="16dp"
-                        android:backgroundTint="@color/bmtc_blue"
-                        android:text="Pay &amp; Generate Ticket"
-                        android:textColor="@color/white"
-                        android:textStyle="bold"
-                        app:cornerRadius="12dp" />
-
-                </LinearLayout>
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
