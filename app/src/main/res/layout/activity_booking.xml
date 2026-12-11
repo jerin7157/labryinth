@@ -5,6 +5,7 @@
     android:layout_height="match_parent"
     android:background="@color/bg_offwhite"
     android:fillViewport="true"
+    android:fitsSystemWindows="true"
     android:padding="16dp">
 
     <LinearLayout
@@ -85,61 +86,83 @@
                         android:textSize="14sp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
-                <!-- Bus Type Selection -->
+                <!-- Select Time Button -->
+                <Button
+                    android:id="@+id/btnSelectTime"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginBottom="10dp"
+                    android:text="🕒 Select Preferred Departure Time"
+                    android:textColor="@color/text_dark"
+                    android:textStyle="bold"
+                    app:cornerRadius="12dp" />
+
+                <!-- Show Available Buses Button -->
+                <Button
+                    android:id="@+id/btnShowBuses"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="2dp"
+                    android:layout_marginBottom="12dp"
+                    android:backgroundTint="@color/bmtc_blue"
+                    android:text="Show Available Buses"
+                    android:textColor="@color/white"
+                    android:textStyle="bold"
+                    app:cornerRadius="12dp" />
+
+                <!-- Available Buses on Route Section -->
                 <TextView
+                    android:id="@+id/tvAvailableHeader"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:layout_marginBottom="6dp"
-                    android:text="Select Bus Service Type"
-                    android:textColor="@color/text_dark"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <RadioGroup
-                    android:id="@+id/rgBusType"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-
-                    <RadioButton
-                        android:id="@+id/rbOrdinary"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:checked="true"
-                        android:text="Ordinary" />
-
-                    <RadioButton
-                        android:id="@+id/rbVajraAc"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Vajra AC" />
-                </RadioGroup>
-
-                <!-- Live Fare Display -->
-                <TextView
-                    android:id="@+id/tvLiveFare"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="Total Fare: ₹35"
+                    android:text="🚌 Available Buses on Route &amp; Timings"
                     android:textColor="@color/bmtc_blue"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
-
-                <!-- Pay Button -->
-                <Button
-                    android:id="@+id/btnPayGenerate"
-                    android:layout_width="match_parent"
-                    android:layout_height="56dp"
-                    android:layout_marginTop="16dp"
-                    android:backgroundTint="@color/bmtc_blue"
-                    android:text="Pay &amp; Generate Ticket"
-                    android:textColor="@color/white"
+                    android:textSize="15sp"
                     android:textStyle="bold"
-                    app:cornerRadius="12dp" />
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/availableBusesContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:layout_marginBottom="8dp" />
+
+                <!-- Hidden Booking Controls (Revealed after selecting a bus) -->
+                <LinearLayout
+                    android:id="@+id/bookingControlsContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <!-- Live Fare Display -->
+                    <TextView
+                        android:id="@+id/tvLiveFare"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:text="Total Fare: ₹35"
+                        android:textColor="@color/bmtc_blue"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <!-- Pay Button -->
+                    <Button
+                        android:id="@+id/btnPayGenerate"
+                        android:layout_width="match_parent"
+                        android:layout_height="56dp"
+                        android:layout_marginTop="16dp"
+                        android:backgroundTint="@color/bmtc_blue"
+                        android:text="Pay &amp; Generate Ticket"
+                        android:textColor="@color/white"
+                        android:textStyle="bold"
+                        app:cornerRadius="12dp" />
+
+                </LinearLayout>
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -264,6 +287,23 @@
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
+
+        <!-- Booking History Section -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="8dp"
+            android:text="📜 Recent Booking History"
+            android:textColor="@color/text_dark"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/historyListContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
 
     </LinearLayout>
 </ScrollView>

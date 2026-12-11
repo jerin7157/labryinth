@@ -8,11 +8,14 @@ import android.view.View
 import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 class PassAndSafetyActivity : AppCompatActivity() {
+
+    private lateinit var dbHelper: BmtcDatabaseHelper
 
     private lateinit var btnVerifyPass: Button
     private lateinit var tvVerifiedBadge: TextView
@@ -24,8 +27,12 @@ class PassAndSafetyActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_pass_safety)
 
+        window.statusBarColor = ContextCompat.getColor(this, R.color.bmtc_blue)
+
+        dbHelper = BmtcDatabaseHelper(this)
+
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        supportActionBar?.title = "Student Pass & Safety Hub"
+        supportActionBar?.title = "Student Pass & Safety Hub (SQLite)"
 
         btnVerifyPass = findViewById(R.id.btnVerifyPass)
         tvVerifiedBadge = findViewById(R.id.tvVerifiedBadge)
@@ -33,41 +40,46 @@ class PassAndSafetyActivity : AppCompatActivity() {
         btnCallEmergency = findViewById(R.id.btnCallEmergency)
         btnShareLocationSMS = findViewById(R.id.btnShareLocationSMS)
 
-        // Pass Verification Action
+        loadPassData()
+
         btnVerifyPass.setOnClickListener {
-            val timeStr = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
-            tvVerifiedBadge.text = "✅ Verified via BMTC Secure Server at $timeStr"
+            val timeStr = SimpleDateFormat("dd MMM yyyy, HH:mm:ss", Locale.getDefault()).format(Date())
+            dbHelper.markPassVerified(timeStr)
+            loadPassData()
             tvVerifiedBadge.visibility = View.VISIBLE
         }
 
-        // Implicit Intent: ACTION_DIAL for Women Helpline 1091
         btnCallWomenHelpline.setOnClickListener {
             val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:1091"))
             startActivity(intent)
         }
 
-        // Implicit Intent: ACTION_DIAL for Emergency 112
         btnCallEmergency.setOnClickListener {
             val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:112"))
             startActivity(intent)
         }
 
-        // Implicit Intent: ACTION_SENDTO for SMS sharing location
         btnShareLocationSMS.setOnClickListener {
-            val smsUri = Uri.parse("smsto:1091")
-            val smsIntent = Intent(Intent.ACTION_SENDTO, smsUri).apply {
-                putExtra("sms_body", "SOS! My live BMTC bus location is near Majestic Terminal, Bengaluru. Please track and assist immediately.")
+            val smsUri = Uri.parse("smsto:112")
+            val intent = Intent(Intent.ACTION_SENDTO, smsUri).apply {
+                putExtra("sms_body", "EMERGENCY SOS: I need immediate assistance on my BMTC commute route. My location is being shared via BMTC Smart Commuter App.")
             }
             try {
-                startActivity(smsIntent)
-            } catch (e: Exception) {
-                // Fallback action send if smsto fails on emulator
-                val fallbackIntent = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, "SOS! My live BMTC bus location is near Majestic Terminal, Bengaluru. Please track and assist immediately.")
-                }
-                startActivity(Intent.createChooser(fallbackIntent, "Send SOS Message via"))
+                startActivity(intent)
+            } catch (_: Exception) {
+                val fallbackIntent = Intent(Intent.ACTION_VIEW, Uri.parse("sms:112?body=" + Uri.encode("EMERGENCY SOS: I need immediate assistance on my BMTC commute route.")))
+                startActivity(fallbackIntent)
             }
+        }
+    }
+
+    private fun loadPassData() {
+        val pass = dbHelper.getStudentPass()
+        if (pass != null && pass.lastVerifiedAt != "Not Verified") {
+            tvVerifiedBadge.text = "🛡️ Verified Offline Pass (${pass.lastVerifiedAt})"
+            tvVerifiedBadge.visibility = View.VISIBLE
+        } else {
+            tvVerifiedBadge.visibility = View.GONE
         }
     }
 
